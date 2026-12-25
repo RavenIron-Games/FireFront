@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.7
+## 1.0.7 — 2026-12-25
 
 - **Big ground fires no longer stall the server.** Before a patch of grass could catch, the mod counted every burning patch in
   the world, again for every patch that tried. On a live server with 35 fires and 4,375 burning patches that was 40 % of the
@@ -12,7 +12,8 @@
   while it still burns and it wakes up again. `UnattendedFireDistance` sets the distance (`fireset unattendeddistance <m>`);
   0 lets fires burn on as before, and `WatchTheWorldBurn` does too.
 - `firestatus` shows how many fires nobody is near (`unattended`).
-- **Only the server needs this version.** Players on 1.0.6 can stay on it.
+- **Only the server needs this version.** Players on 1.0.6 can stay on it; when they join they see a short notice in the corner
+  that the versions differ and work together.
 
 ## 1.0.6 — 2026-11-25
 

@@ -2,7 +2,7 @@
 # 🔥 FireFront
 
 ![FIREFRONT](https://img.shields.io/badge/FIREFRONT-FIRE_THAT_ACTUALLY_SPREADS-c9a227?style=for-the-badge&labelColor=1b1b1b)
-![VERSION](https://img.shields.io/badge/VERSION-1.0.5-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION](https://img.shields.io/badge/VERSION-1.0.7-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![CLIENT & SERVER](https://img.shields.io/badge/CLIENT_%26_SERVER-SAME_VERSION_ON_BOTH-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 > *Every hearth in Midgard holds a little of Muspelheim, and it has never forgiven the stones that keep it in. Give it one dry wall and a wind at its back, and it will walk to the treeline to settle the score. Sweep your paths. Watch for rain.*
@@ -15,7 +15,17 @@ Fire follows the game's own wind, is doused by rain, is stopped by water, surviv
 
 ---
 
-![NEW IN 1.0.5](https://img.shields.io/badge/NEW_IN_1.0.5-BURNING_BEASTS_SPREAD_FIRE-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![NEW IN 1.0.7](https://img.shields.io/badge/NEW_IN_1.0.7-BIG_FIRES%2C_SMOOTH_SERVER-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+
+**A big wildfire no longer stalls the server, and a fire with nobody near it burns out.** Only the server needs this version.
+
+| You | It |
+|---|---|
+| **Run a server where the wild burns** | The burning grass is counted once, not again for every patch that catches. On a live server with 35 fires that was 40 % of all the work and a stall of 100 to 200 ms about every 0.7 seconds. Fire spreads as before |
+| **Leave a fire behind** | With no player within 300 m of where it started, for two minutes, a fire stops spreading and burns out. It used to walk on through the forest for good, also with nobody online. Come back in time and it wakes up again. `fireset unattendeddistance <m>` sets the distance, 0 switches this off |
+| **Play on 1.0.6** | You can join a 1.0.7 server as you are. A short notice in the corner says the versions differ and work together |
+
+**Since 1.0.5 and 1.0.6:**
 
 **A creature on fire now carries fire into the forest, a fire inside a dungeon no longer sets the forest outside it alight, and the extinguish key moves to `` ` ``.**
 
