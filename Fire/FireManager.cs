@@ -517,6 +517,7 @@ namespace FireFront.Fire
             public float StartTime;        // ramp clock for THIS blaze
             public float RestoredRampAge;  // carried across a restart
             public long IgniterPlayerId;   // 0 = natural/unknown
+            public float LastAttended;     // 1.0.7: when a player was last near; see MarkUnattendedEvents
         }
 
         private readonly Dictionary<int, FireEvent> _events = new Dictionary<int, FireEvent>();
@@ -556,6 +557,7 @@ namespace FireFront.Fire
                 Id = _nextEventId++,
                 Origin = pos,
                 StartTime = Time.time,
+                LastAttended = Time.time,
                 IgniterPlayerId = igniterPlayerId,
                 // Set ONLY during a restore, and set here rather than afterwards because the very
                 // first re-ignition consults this event's ramp to size its own burner cap: aging
@@ -607,6 +609,7 @@ namespace FireFront.Fire
                 s.EventId = EventForPosition(CellCenter(key, s.Y), _fireIgniterPlayerId);
                 _groundBurning[key] = s;
             }
+            if (_orphanCellScratch.Count > 0) GroundTallyStale();
 
             if (_orphanBurnerScratch.Count > 0 || _orphanCellScratch.Count > 0)
             {
@@ -657,12 +660,71 @@ namespace FireFront.Fire
             return n;
         }
 
+        // 1.0.7: ground cells per event, counted once a frame instead of once per question. Every
+        // cell that tries to light a neighbour asks this, so walking all cells each time cost
+        // cells x tries: on a live server with 35 fires and 4,375 cells that was 40 % of the main
+        // thread, one frame of 100 to 200 ms in every SpreadCheckInterval. The tally is kept in
+        // step by TryIgniteGroundCell, the only thing that adds cells while others are asking;
+        // whatever else touches _groundBurning calls GroundTallyStale and the next question
+        // counts again. The answer is the same number as before.
+        private readonly Dictionary<int, int> _groundPerEvent = new Dictionary<int, int>();
+        private int _groundPerEventFrame = -1;
+
         /// <summary>Ground cells currently belonging to one event.</summary>
         private int GroundCountForEvent(int eventId)
         {
-            int n = 0;
-            foreach (GroundCellState s in _groundBurning.Values) if (s.EventId == eventId) n++;
-            return n;
+            if (_groundPerEventFrame != Time.frameCount)
+            {
+                _groundPerEvent.Clear();
+                foreach (GroundCellState s in _groundBurning.Values)
+                {
+                    _groundPerEvent.TryGetValue(s.EventId, out int sofar);
+                    _groundPerEvent[s.EventId] = sofar + 1;
+                }
+                _groundPerEventFrame = Time.frameCount;
+            }
+            return _groundPerEvent.TryGetValue(eventId, out int n) ? n : 0;
+        }
+
+        private void GroundTallyAdd(int eventId)
+        {
+            if (_groundPerEventFrame != Time.frameCount) return; // nobody has asked this frame
+            _groundPerEvent.TryGetValue(eventId, out int sofar);
+            _groundPerEvent[eventId] = sofar + 1;
+        }
+
+        private void GroundTallyStale() => _groundPerEventFrame = -1;
+
+        // --- 1.0.7: fires nobody is near ---------------------------------------------------
+        //
+        // A fire far from every player had no end: burnt ground regrows after 90 s and lights
+        // again inside its leash, and trees pass fire to trees with no leash at all, so a forest
+        // fire walked on through an empty night and split into more and more events (26 to 35
+        // seen in two hours with nobody online). Once no player has been within
+        // UnattendedFireDistance of an event's origin for UnattendedGraceSeconds, the event
+        // passes nothing on any more: what burns burns out in its own time, and the fire is over.
+        // A player coming back while it still burns wakes it again.
+        private const float UnattendedGraceSeconds = 120f;
+        private readonly HashSet<int> _unattendedEvents = new HashSet<int>();
+        private readonly List<ValheimBridge.PaintCandidate> _attendanceScratch = new List<ValheimBridge.PaintCandidate>();
+
+        private void MarkUnattendedEvents()
+        {
+            _unattendedEvents.Clear();
+            float reach = FireConfig.EffectiveUnattendedFireDistance;
+            if (reach <= 0f || _events.Count == 0) return;
+
+            ValheimBridge.CollectPaintCandidates(_attendanceScratch); // every player's position, as the server knows it
+            float now = Time.time;
+            foreach (FireEvent ev in _events.Values)
+            {
+                for (int i = 0; i < _attendanceScratch.Count; i++)
+                {
+                    float dx = _attendanceScratch[i].Position.x - ev.Origin.x, dz = _attendanceScratch[i].Position.z - ev.Origin.z;
+                    if (dx * dx + dz * dz <= reach * reach) { ev.LastAttended = now; break; }
+                }
+                if (now - ev.LastAttended > UnattendedGraceSeconds) _unattendedEvents.Add(ev.Id);
+            }
         }
 
         // One-shot latch for the wind-intensity fallback notice — see
@@ -1285,6 +1347,7 @@ namespace FireFront.Fire
             {
                 float y = _groundBurning[key].Y;
                 _groundBurning.Remove(key);
+                GroundTallyStale();
                 RemoveGroundVfxFor(key);
                 LeaveScorchMark(key, y);
                 _groundExpiredSinceFlush.Add(key);
@@ -1455,6 +1518,7 @@ namespace FireFront.Fire
             _queue.Clear();
             _queuedIgniters.Clear();
             _groundBurning.Clear();
+            GroundTallyStale();
             _groundVfx.Clear();
             _groundExhausted.Clear();
             _dousedUntil.Clear();
@@ -1521,6 +1585,7 @@ namespace FireFront.Fire
             CreatureFireWatch.Reset();
             _dousedUntil.Clear();
             _groundBurning.Clear();
+            GroundTallyStale();
             _groundExhausted.Clear();
             _groundIgnitedSinceFlush.Clear();
             _groundExpiredSinceFlush.Clear();
@@ -1707,6 +1772,7 @@ namespace FireFront.Fire
                             _groundBurning[key] = new GroundCellState { ExpireAt = now + remaining, Y = y, YIsReal = true,
                                                                         Igniter = FireMath.IgniterField(f, 5), // 0 from a pre-1.0.2 store
                                                                         Firebreak = f.Length > 6 && f[6] == "1" };
+                            GroundTallyStale();
                             _groundIgnitedSinceFlush.Add((key, y)); // clients learn of it at the next flush
                             // Queued rather than built here: the restore installs the whole fire at
                             // once, and building fifty ground objects in one frame is the boot spike
@@ -1900,7 +1966,7 @@ namespace FireFront.Fire
                    $"groundradius {FireConfig.EffectiveGroundSpreadRadius}m, " +
                    $"interval {FireConfig.EffectiveSpreadCheckInterval}s, " +
                    $"lowspec {FireConfig.LowSpecPreset.Value}, burntheworld {FireConfig.ApocalypseActive}, " +
-                   $"fires {_events.Count}, " +
+                   $"fires {_events.Count}, unattended {_unattendedEvents.Count}, " +
                    $"trees {FireConfig.BurnTreesAndLogs.Value}, " +
                    $"burnbuildings {FireConfig.BurnPlayerBuildings.Value}, ashlands {FireConfig.FireInAshlands.Value}, " +
                    $"creaturefire {FireConfig.BurningCreaturesSpreadFire.Value} (ground {FireConfig.BurningCreatureFireRadius.Value:F1} m, trees {FireConfig.BurningCreatureTreeRadius.Value:F1} m, carry {FireConfig.BurningCreatureCarrySeconds.Value:F0} s), " +
@@ -2401,6 +2467,7 @@ namespace FireFront.Fire
                         ExpireAt = now + FireConfig.GroundBurnDurationSeconds.Value, Y = realY, YIsReal = sampled,
                         EventId = EventForPosition(center, igniterPlayerId), Igniter = igniterPlayerId, Firebreak = true,
                     };
+                    GroundTallyStale();
                     SpawnGroundVfxFor(key, CellCenter(key, realY));
                     _groundIgnitedSinceFlush.Add((key, realY));
                     budget--;
@@ -2834,6 +2901,7 @@ namespace FireFront.Fire
             float duration = FireConfig.GroundBurnDurationSeconds.Value;
 
             _groundBurning[key] = new GroundCellState { ExpireAt = Time.time + duration, Y = realY, YIsReal = realYSampled, EventId = cellEventId, Igniter = _spreadIgniter };
+            GroundTallyAdd(cellEventId);
             FireLogger.Debug($"Ground ignited ({_groundBurning.Count}/{effectiveGroundMax}) at cell ({key.X},{key.Z})");
             SpawnGroundVfxFor(key, CellCenter(key, realY));
             _groundIgnitedSinceFlush.Add((key, realY));
@@ -3996,6 +4064,7 @@ namespace FireFront.Fire
                 GroundCellState gone = _groundBurning[key];
                 float y = gone.Y;
                 _groundBurning.Remove(key);
+                GroundTallyStale();
                 float regrow = FireConfig.EffectiveGroundFuelExhaustionEnabled ? FireConfig.GroundFuelRegrowSeconds.Value : 0f;
                 // 1.0.6: an Ember arrow's burnt strip holds as a firebreak for its own time.
                 if (gone.Firebreak) regrow = Mathf.Max(regrow, Mathf.Clamp(FireConfig.EmberArrowFirebreakSeconds.Value, 10f, 1800f));
@@ -5126,6 +5195,7 @@ namespace FireFront.Fire
         private void SpreadPassCore()
         {
             if (_burning.Count == 0 && _groundBurning.Count == 0) return;
+            MarkUnattendedEvents();
 
             // The ramp is PER EVENT and so is the reach it scales. This used to call the
             // parameterless GetRampFraction(), which reads one global clock that only resets when
@@ -5179,6 +5249,7 @@ namespace FireFront.Fire
             {
                 if (!_burning.TryGetValue(burnerId, out BurningState burnerState)) continue;
                 if (Time.time - burnerState.IgnitedAt < maturitySeconds) continue;
+                if (_unattendedEvents.Contains(burnerState.EventId)) continue; // 1.0.7: nobody near, it burns out
                 _spreadIgniter = burnerState.Igniter;
 
                 float ramp = GetRampFraction(burnerState.EventId);
@@ -5228,6 +5299,7 @@ namespace FireFront.Fire
                 {
                     GroundCellState cellState = _groundBurning[key];
                     if (cellState.Firebreak) continue; // 1.0.6: a controlled burn passes nothing on
+                    if (_unattendedEvents.Contains(cellState.EventId)) continue; // 1.0.7: nobody near, it burns out
                     _spreadIgniter = cellState.Igniter;
                     float y = cellState.Y;
                     Vector3 origin = CellCenter(key, y);

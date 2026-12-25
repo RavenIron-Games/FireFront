@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test only, never packed. See FireProbe.cs. -->
+  <PropertyGroup><TargetFramework>net472</TargetFramework><LangVersion>latest</LangVersion><AssemblyName>FireProbe</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="BepInEx"><HintPath>..\..\libs\BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>..\..\libs\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="assembly_valheim_publicized"><HintPath>..\..\libs\assembly_valheim_publicized.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>..\..\libs\UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>..\..\libs\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="FireFront"><HintPath>..\..\bin\Release\net472\FireFront.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

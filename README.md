@@ -232,7 +232,7 @@ Every setting except the extinguish key can be changed live, no restart. Setting
 | Area | Keys |
 |---|---|
 | Core | `enabled`, `burnduration`, `firematurity`, `spreadradius`, `maxburning`, `queuesize`, `spreadinterval`, `trees`, `burnbuildings`, `ashlands`, `maxkills` |
-| Ground fire | `groundenabled`, `groundcellsize`, `groundradius`, `groundburnduration`, `groundmax`, `groundvfxmax`, `grounddamagemax`, `groundleashenabled`, `groundleashdistance` |
+| Ground fire | `groundenabled`, `groundcellsize`, `groundradius`, `groundburnduration`, `groundmax`, `groundvfxmax`, `grounddamagemax`, `groundleashenabled`, `groundleashdistance`, `unattendeddistance` |
 | Damage and warmth | `firehurts`, `firehurtsplayeronly`, `firehurtsradius`, `firedamage`, `firetickinterval`, `firewarmth`, `firewarmthradius` |
 | Putting it out | `extinguishradius`, `dousingradius`, `douseimmunity`, `rainsuppress`, `rainmultiplier`, `rainobjects`, `rainobjectmultiplier`, `firebreaks`, `waterblocks` |
 | Wind | `windbias`, `windupwindchance`, `windinfluence` |
@@ -334,6 +334,7 @@ All safe to leave alone. They are in `BepInEx/config/com.raveniron.firefront.cfg
 | Ground | `GroundFirebreaksEnabled` · `GroundWaterBlocksSpreadEnabled` | paths, fields and water as firebreaks |
 | Ground | `WindSpreadBiasEnabled` · `WindUpwindIgniteChance` · `WindInfluence` | how much the wind shapes the fire |
 | Ground | `GroundMaxSpreadDistanceEnabled` · `GroundMaxSpreadDistance` | the leash on ground fire |
+| Fire | `UnattendedFireDistance` | a fire with no player this near for two minutes burns out (300 m; 0 = never) |
 | Damage | `FireHurtsEnabled` · `FireHurtsPlayerOnly` · `FireHurtsObjectRadius` · `FireDamagePerTick` · `FireDamageTickInterval` · `GroundDamageMaxConcurrent` | who fire hurts, how much and how often |
 | Weather | `RainSuppressesGroundFire` · `RainGroundBurnDurationMultiplier` · `RainSuppressesObjectFire` · `RainObjectBurnDurationMultiplier` | what rain does to ground fire and to burning things |
 | Trees | `TreeFireDamageEnabled` · `TreeFireTickInterval` · `TreeFireKillFraction` | how a burning tree loses health |

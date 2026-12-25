@@ -55,6 +55,7 @@ Two presets override keys that still read true in the file: `LowSpecPreset` (Low
 | Ground | `GroundMaxConcurrent` | server | `groundmax` | LowSpec + Apocalypse | client copy is dead |
 | Ground | `GroundMaxSpreadDistance` | server | `groundleashdistance` | Apocalypse | client copy is dead |
 | Ground | `GroundMaxSpreadDistanceEnabled` | server | `groundleashenabled` | LowSpec + Apocalypse | client copy is dead |
+| Fire | `UnattendedFireDistance` (1.0.7) | server | `unattendeddistance` | Apocalypse (0) | client copy is dead |
 | Ground | `GroundSpreadEnabled` | server | `groundenabled` |  | client copy is dead |
 | Ground | `GroundSpreadRadius` | server | `groundradius` | LowSpec + Apocalypse | client copy is dead |
 | Ground | `GroundVfxMaxConcurrent` | both | `groundvfxmax` | LowSpec + Apocalypse | server copy is dead |

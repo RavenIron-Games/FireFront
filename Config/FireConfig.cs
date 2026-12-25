@@ -82,6 +82,7 @@ namespace FireFront.Config
         public static ConfigEntry<bool> PersistFiresEnabled;
         public static ConfigEntry<bool> GroundMaxSpreadDistanceEnabled;
         public static ConfigEntry<float> GroundMaxSpreadDistance;
+        public static ConfigEntry<float> UnattendedFireDistance;
         public static ConfigEntry<bool> LowSpecPreset;
         public static ConfigEntry<bool> WatchTheWorldBurn;
         public static ConfigEntry<bool> SmoulderingVfxEnabled;
@@ -250,6 +251,10 @@ namespace FireFront.Config
         /// <summary>No leash: a fire can walk as far as it can find fuel.</summary>
         public static bool EffectiveGroundMaxSpreadDistanceEnabled =>
             !Apocalypse && GroundMaxSpreadDistanceEnabled.Value;
+
+        /// <summary>1.0.7: 0 = fires never die out for want of a player nearby.</summary>
+        public static float EffectiveUnattendedFireDistance =>
+            Apocalypse ? 0f : Mathf.Max(0f, UnattendedFireDistance.Value);
 
         /// <summary>Fires start at full strength rather than ramping up.</summary>
         public static bool EffectiveFireRampEnabled =>
@@ -1070,6 +1075,15 @@ namespace FireFront.Config
                     "leashed to the FIRST fire's origin, not its own. Origin resets once every fire " +
                     "fully burns out.",
                     new AcceptableValueRange<float>(5f, 500f)));
+
+            UnattendedFireDistance = config.Bind(
+                "Fire", "UnattendedFireDistance", 300f,
+                new ConfigDescription(
+                    "A fire with no player within this many meters of where it started, for two minutes, stops " +
+                    "spreading and burns out. Without it a forest fire far from everybody goes on for good and " +
+                    "keeps the server busy, also with nobody online. 0 = fires burn on wherever they are. " +
+                    "Server-side only, like the simulation itself.",
+                    new AcceptableValueRange<float>(0f, 5000f)));
 
             // After EVERY bind, so each ConfigEntry the plan may reset exists: apply, stamp, save.
             ConfigMigration.Finish(config, ConfigVersion);

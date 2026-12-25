@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.7
+
+- **Big ground fires no longer stall the server.** Before a patch of grass could catch, the mod counted every burning patch in
+  the world, again for every patch that tried. On a live server with 35 fires and 4,375 burning patches that was 40 % of the
+  main thread's work and one frame of 100 to 200 ms about every 0.7 seconds. The patches are counted once now, and the tally
+  is kept. Fire spreads exactly as before: same limits, same speed.
+- **A fire with nobody near burns out.** Burnt grass grows back and lights again, and trees pass fire on to trees without
+  end, so a forest fire far from everybody walked on through the night, also with nobody online. Now a fire with no player
+  within 300 m of where it started, for two minutes, stops spreading: what burns burns out, and the fire is over. Come back
+  while it still burns and it wakes up again. `UnattendedFireDistance` sets the distance (`fireset unattendeddistance <m>`);
+  0 lets fires burn on as before, and `WatchTheWorldBurn` does too.
+- `firestatus` shows how many fires nobody is near (`unattended`).
+- **Only the server needs this version.** Players on 1.0.6 can stay on it.
+
 ## 1.0.6 — 2026-11-25
 
 - **`BurnPlayerBuildings` is off by default: fire no longer burns what players build** unless
